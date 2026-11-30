@@ -24,9 +24,10 @@ O **TKD Manager** é um software web de gestão interna e exclusiva para o **Pro
 
 ## 4. Requisitos Funcionais
 1. **Autenticação Segura:** Tela de login restrita para validação das credenciais do professor.
-2. **Gestão de Alunos com Matrícula Única:** Cadastro completo contendo:
+2. **Gestão de Alunos com Matrícula Única e Múltiplas Modalidades:** Cadastro completo contendo:
    * Número de **matrícula** único.
-   * Dados do aluno e faixa atual.
+   * Vínculo obrigatório com pelo menos uma das 7 modalidades disponíveis (`Taekwondo`, `Jiu Jitsu`, `Ballet`, `Ginástica artística`, `Boxe`, `Funcional kids`, `Funcional fight`).
+   * Graduação individual por modalidade: **somente** `Taekwondo` (11 faixas) e `Jiu Jitsu` (20 faixas oficiais) possuem faixas, as demais modalidades mantêm graduação nula (`null`).
    * Vínculo com responsável (obrigatório se menor de idade).
 3. **Dashboard Analítico:** Seção visual na tela inicial contendo:
    * Total geral de alunos matriculados (ativos e inativos).

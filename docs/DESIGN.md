@@ -25,7 +25,9 @@
 
 ---
 
-## 3. Componentes do Dashboard Analítico
+## 3. Componentes do Dashboard Analítico e Modalidades
 * **Cards de Indicadores (KPIs):** Exibição em destaque do total geral de alunos, alunos ativos/inativos, arrecadação financeira confirmada e mensalidades em atraso.
-* **Distribuição de Faixas:** Painel de badges visuais com as cores oficiais de Taekwondo exibindo o quantitativo de praticantes em cada graduação.
-* **Badges de Graduação:** Cores correspondentes às faixas de Taekwondo para identificação rápida nas tabelas de alunos.
+* **Distribuição de Faixas:** Painel de badges visuais com as cores oficiais de Taekwondo exibindo o quantitativo de praticantes em cada graduação na tabela relacional de modalidades.
+* **Badges de Modalidades e Graduação:** 
+  - 7 badges visuais para identificação das modalidades (*Taekwondo, Jiu Jitsu, Ballet, Ginástica Artística, Boxe, Funcional Kids, Funcional Fight*).
+  - Badges bicolores/listrados e monocromáticos para as 20 graduações oficiais de Jiu-Jitsu e 11 graduações oficiais de Taekwondo nas tabelas e modais de alunos.
