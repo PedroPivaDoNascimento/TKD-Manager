@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
     const busca = searchParams.get('busca') || undefined;
     const status = (searchParams.get('status') as any) || undefined;
     const faixa = (searchParams.get('faixa') as any) || undefined;
+    const modalidade = (searchParams.get('modalidade') as any) || undefined;
     const suggest = searchParams.get('suggestMatricula');
 
     if (suggest === 'true') {
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ data: { matricula } });
     }
 
-    const query = alunoQuerySchema.parse({ busca, status, faixa });
+    const query = alunoQuerySchema.parse({ busca, status, faixa, modalidade });
     const alunos = await alunoService.listAlunos(query);
 
     return NextResponse.json({ data: alunos });

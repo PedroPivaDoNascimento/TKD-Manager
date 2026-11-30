@@ -90,25 +90,30 @@
   7. **Disparo Assistido via WhatsApp (Anti-Ban Safe):** Painel interativo com links `wa.me`, temporizador/cooldown configurável e navegação sequencial para mitigar risco de bloqueio de spam.
   8. **Homologação:** Build estático de produção compilado com sucesso (`npm run build`).
 
-### ADR-009 — Purga Definitiva de Captadores de Matrícula e Adequação ao Modelo de Professor Único
+### ADR-010 — Refatoração de Branding e Alinhamento Visual Oficial Miguetti Team
 - **Data:** Novembro de 2026
 - **Status:** ✅ Aceito
-- **Contexto:** O modelo de negócio do Centro de Treinamento Miguetti Team é estritamente centralizado no Professor Mestre único. A existência de captadores de matrícula, múltiplos instrutores para auditoria e rateio gerava sobrecarga cognitiva desnecessária, complexidade no banco de dados e ruído nas interfaces.
+- **Contexto:** Atualização integral da identidade visual e referências textuais para Centro de Treinamento Miguetti Team.
+
+### ADR-011 — Suporte a Múltiplas Modalidades e Graduação Específica (Taekwondo e Jiu-Jitsu)
+- **Data:** Novembro de 2026
+- **Status:** ✅ Aceito
+- **Contexto:** A academia expandiu sua grade esportiva para além do Taekwondo exclusivo, ofertando 7 modalidades (*Taekwondo, Jiu Jitsu, Ballet, Ginástica artística, Boxe, Funcional kids, Funcional fight*). Cada aluno pode cursar múltiplas modalidades (relação N:N) com obrigatoriedade de ao menos 1 modalidade matriculada.
 - **Decisões Implementadas:**
-  1. **Banco de Dados & Prisma:**
-     - Remoção das colunas `captado_por_id` e `captado_por_nome` da tabela `alunos` e `professor_id` da tabela `mensalidades`.
-     - Remoção do relacionamento `alunosCaptados` no modelo `Professor` e relação com mensalidades.
-     - Aplicação da migration `20261117114511_remove_captador_e_instrutores`.
-     - Atualização do `prisma/seed.ts` mantendo apenas o Professor Mestre principal, sem instrutores auxiliares ou dados de captação.
-  2. **Back-end (DTOs, DAOs e Services):**
-     - Remoção dos campos `captadoPorId` e `captadoPorNome` do `alunoBaseSchema` e refinamento Zod de captação em `aluno.dto.ts`.
-     - Limpeza das queries no `aluno.dao.ts`, `aluno.service.ts` e `mensalidade.dao.ts`.
-     - Limpeza no `dashboard.dao.ts` e `dashboard.service.ts`: remoção do método `getAlunosPorCaptador`, remoção do KPI de `totalProfessores` (Instrutores Ativos) e tipos associados.
-     - Ajuste no `professor.dao.ts` removendo include de contagem de alunos captados.
-  3. **Front-end (Dashboard `/` e Alunos `/alunos`):**
-     - Dashboard (`/`): exclusão do card de "Instrutores Ativos", remoção total da tabela e gráfico de barras "Auditoria de Matrículas por Responsável / Captador". Reorganização do grid com os KPIs operacionais essenciais (Total de Alunos, Arrecadação Confirmada, Inadimplência) e a distribuição por Faixa de Taekwondo.
-     - Alunos (`/alunos`): remoção das opções de seleção de captador (Professor/Externo) no formulário modal de criação/edição, remoção da coluna de captador na tabela de listagem e remoção do bloco na visualização detalhada.
-     - Preservação integral do cadastro de *Responsável Legal* para alunos menores de 18 anos.
-  4. **Governança e Validação:**
-     - Atualização de `@RULES.md`, `@PRD.md`, `@ARCHITECTURE.md`, `@DESIGN.md` e status em `@(4)TASKS_REMOVE_CAPTADOR.md`.
-     - Compilação estática (`npm run build`) e ambiente de desenvolvimento testados com 100% de sucesso e zero erros de tipagem.
+  1. **Modelagem de Dados e Migração (Prisma):**
+     - Criação dos enums `ModalidadeTipo` (7 opções) e `GraduacaoJiuJitsu` (20 faixas oficiais).
+     - Criação da tabela pivô `aluno_modalidades` (`AlunoModalidade`) com restrição única `[alunoId, modalidade]` e `onDelete: Cascade`.
+     - Remoção da coluna fixa antiga `faixa_atual` da tabela `alunos`.
+     - Migração segura `20261130145300_add_modalidades_e_graduacao_jiujitsu` aplicada com backfill para alunos existentes.
+     - Atualização do seed (`prisma/seed.ts`) com cenários completos de multi-modalidade e graduações.
+  2. **Validação Estrita na Camada DTO (Zod):**
+     - Inclusão do array `modalidades` nos schemas de criação e atualização de alunos com validação `.refine()`: exige min 1 modalidade sem repetições; se `TAEKWONDO`, exige faixa válida de Taekwondo; se `JIU_JITSU`, exige faixa válida de Jiu-Jitsu; para as outras 5 modalidades, ambas as graduações devem ser estritamente `null`.
+  3. **Camada DAO & Service:**
+     - `AlunoDAO`: queries com include de `modalidades`, filtro opcional por `modalidade` e `faixa`, e sincronização transacional (`$transaction`) das modalidades e graduações no `create` e `update`.
+     - `AlunoService`: orquestração do fluxo preservando validação de menor de idade e geração de mensalidade em centavos.
+     - `DashboardDAO`: adequação da agregação de graduações de Taekwondo lendo a tabela `AlunoModalidade`.
+  4. **Frontend & Design System:**
+     - Utilitário visual `src/lib/modalidades.ts` mapeando 7 modalidades com cores e badges distintos, 20 graduações de Jiu-Jitsu (com gradientes bicolores e listras) e 11 de Taekwondo.
+     - Tela `/alunos`: seletor interativo múltiplo de modalidades no modal de criação/edição; selects condicionais de faixas exibidos exclusivamente quando `Taekwondo` e/ou `Jiu Jitsu` estiverem marcados; badges informativos na listagem e detalhes do aluno; novo filtro por modalidade na barra superior.
+  5. **Garantia de Qualidade:**
+     - Validação completa com compilação estática de produção (`npm run build`) sem erros e execução validada em `npm run dev`.
