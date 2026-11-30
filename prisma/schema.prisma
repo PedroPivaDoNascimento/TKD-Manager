@@ -46,6 +46,41 @@ enum FaixaGraduacao {
   PRETA
 }
 
+/// 7 Modalidades oferecidas na academia
+enum ModalidadeTipo {
+  TAEKWONDO
+  JIU_JITSU
+  BALLET
+  GINASTICA_ARTISTICA
+  BOXE
+  FUNCIONAL_KIDS
+  FUNCIONAL_FIGHT
+}
+
+/// 20 Graduações oficiais de Jiu-Jitsu (seleção manual livre pelo professor)
+enum GraduacaoJiuJitsu {
+  BRANCA
+  CINZA_E_BRANCA
+  CINZA
+  CINZA_E_PRETA
+  AMARELA_E_BRANCA
+  AMARELA
+  AMARELA_E_PRETA
+  LARANJA_E_BRANCA
+  LARANJA
+  LARANJA_E_PRETA
+  VERDE_E_BRANCA
+  VERDE
+  VERDE_E_PRETA
+  AZUL
+  ROXA
+  MARROM
+  PRETA
+  VERMELHA_E_PRETA
+  VERMELHA_E_BRANCA
+  VERMELHA
+}
+
 /// Status financeiro da mensalidade (regra: valor em centavos, sem float).
 enum StatusMensalidade {
   PAGO
@@ -87,7 +122,6 @@ model Aluno {
   telefone        String?
   email           String?
   endereco        String?
-  faixaAtual      FaixaGraduacao  @default(BRANCA) @map("faixa_atual")
   /// Data do último exame de graduação
   dataUltimoExame DateTime?       @map("data_ultimo_exame")
   status          StatusAluno     @default(ATIVO)
@@ -99,9 +133,28 @@ model Aluno {
 
   responsavel     Responsavel?    @relation(fields: [responsavelId], references: [id])
   mensalidades    Mensalidade[]
+  modalidades     AlunoModalidade[]
 
   @@index([status])
   @@map("alunos")
+}
+
+/// Relação N:N entre Aluno e Modalidades com controle de graduação específica
+model AlunoModalidade {
+  id                String             @id @default(uuid())
+  alunoId           String             @map("aluno_id")
+  modalidade        ModalidadeTipo     @map("modalidade")
+  graduacaoTaekwondo FaixaGraduacao?    @map("graduacao_taekwondo")
+  graduacaoJiuJitsu GraduacaoJiuJitsu? @map("graduacao_jiu_jitsu")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  aluno             Aluno              @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+
+  @@unique([alunoId, modalidade])
+  @@index([alunoId])
+  @@index([modalidade])
+  @@map("aluno_modalidades")
 }
 
 /// Lançamento financeiro de mensalidade. VALOR SEMPRE EM CENTAVOS (Int).

@@ -1,4 +1,4 @@
-import { PrismaClient, FaixaGraduacao, StatusAluno, StatusMensalidade } from '@prisma/client';
+import { PrismaClient, FaixaGraduacao, GraduacaoJiuJitsu, ModalidadeTipo, StatusAluno, StatusMensalidade } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -52,7 +52,7 @@ async function main() {
   console.log('✅ Responsáveis semeados.');
 
   // 3. Criar Alunos de teste com matrícula única
-  // Aluno 1: Menor de idade (vinculado ao pai)
+  // Aluno 1: Menor de idade (vinculado ao pai) - Taekwondo (Amarela) + Jiu-Jitsu (Cinza)
   const aluno1 = await prisma.aluno.upsert({
     where: { matricula: 'MT-2026-0001' },
     update: {},
@@ -64,7 +64,6 @@ async function main() {
       telefone: '5511987654321',
       email: 'pedro.mendes@email.com',
       endereco: 'Rua das Artes Marciais, 100 - SP',
-      faixaAtual: FaixaGraduacao.AMARELA,
       dataUltimoExame: new Date('2026-03-15'),
       status: StatusAluno.ATIVO,
       responsavelId: respCarlos.id,
@@ -72,7 +71,7 @@ async function main() {
     },
   });
 
-  // Aluno 2: Menor de idade (vinculada à mãe)
+  // Aluno 2: Menor de idade (vinculada à mãe) - Ballet + Ginástica Artística (sem graduação)
   const aluno2 = await prisma.aluno.upsert({
     where: { matricula: 'MT-2026-0002' },
     update: {},
@@ -83,7 +82,6 @@ async function main() {
       sexo: 'F',
       telefone: '5511976543210',
       email: 'beatriz.souza@email.com',
-      faixaAtual: FaixaGraduacao.VERDE,
       dataUltimoExame: new Date('2026-06-10'),
       status: StatusAluno.ATIVO,
       responsavelId: respMariana.id,
@@ -91,7 +89,7 @@ async function main() {
     },
   });
 
-  // Aluno 3: Maior de idade
+  // Aluno 3: Maior de idade - Jiu-Jitsu (Azul) + Boxe
   const aluno3 = await prisma.aluno.upsert({
     where: { matricula: 'MT-2026-0003' },
     update: {},
@@ -102,14 +100,13 @@ async function main() {
       sexo: 'M',
       telefone: '5511999887766',
       email: 'rafael.santos@email.com',
-      faixaAtual: FaixaGraduacao.AZUL,
       dataUltimoExame: new Date('2026-08-22'),
       status: StatusAluno.ATIVO,
       valorMensalidadeCents: 18000, // R$ 180,00
     },
   });
 
-  // Aluno 4: Maior de idade, Faixa Preta
+  // Aluno 4: Maior de idade - Taekwondo (Preta)
   const aluno4 = await prisma.aluno.upsert({
     where: { matricula: 'MT-2026-0004' },
     update: {},
@@ -120,13 +117,66 @@ async function main() {
       sexo: 'M',
       telefone: '5511988776655',
       email: 'gabriel.antunes@email.com',
-      faixaAtual: FaixaGraduacao.PRETA,
       status: StatusAluno.ATIVO,
       valorMensalidadeCents: 20000, // R$ 200,00
     },
   });
 
-  console.log('✅ Alunos semeados.');
+  // 4. Vincular modalidades e graduações
+  await prisma.alunoModalidade.deleteMany({
+    where: {
+      alunoId: { in: [aluno1.id, aluno2.id, aluno3.id, aluno4.id] },
+    },
+  });
+
+  await prisma.alunoModalidade.createMany({
+    data: [
+      {
+        alunoId: aluno1.id,
+        modalidade: ModalidadeTipo.TAEKWONDO,
+        graduacaoTaekwondo: FaixaGraduacao.AMARELA,
+        graduacaoJiuJitsu: null,
+      },
+      {
+        alunoId: aluno1.id,
+        modalidade: ModalidadeTipo.JIU_JITSU,
+        graduacaoTaekwondo: null,
+        graduacaoJiuJitsu: GraduacaoJiuJitsu.CINZA,
+      },
+      {
+        alunoId: aluno2.id,
+        modalidade: ModalidadeTipo.BALLET,
+        graduacaoTaekwondo: null,
+        graduacaoJiuJitsu: null,
+      },
+      {
+        alunoId: aluno2.id,
+        modalidade: ModalidadeTipo.GINASTICA_ARTISTICA,
+        graduacaoTaekwondo: null,
+        graduacaoJiuJitsu: null,
+      },
+      {
+        alunoId: aluno3.id,
+        modalidade: ModalidadeTipo.JIU_JITSU,
+        graduacaoTaekwondo: null,
+        graduacaoJiuJitsu: GraduacaoJiuJitsu.AZUL,
+      },
+      {
+        alunoId: aluno3.id,
+        modalidade: ModalidadeTipo.BOXE,
+        graduacaoTaekwondo: null,
+        graduacaoJiuJitsu: null,
+      },
+      {
+        alunoId: aluno4.id,
+        modalidade: ModalidadeTipo.TAEKWONDO,
+        graduacaoTaekwondo: FaixaGraduacao.PRETA,
+        graduacaoJiuJitsu: null,
+      },
+    ],
+  });
+
+  console.log('✅ Alunos e modalidades semeados.');
 
   // 5. Criar Mensalidades de teste (Centavos)
   const hoje = new Date();

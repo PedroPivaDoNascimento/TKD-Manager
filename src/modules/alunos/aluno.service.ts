@@ -44,20 +44,22 @@ export class AlunoService {
       }
     }
 
-    const aluno = await this.dao.create({
-      matricula: dto.matricula,
-      nome: dto.nome,
-      dataNascimento: dto.dataNascimento,
-      sexo: dto.sexo ?? null,
-      telefone: dto.telefone || null,
-      email: dto.email || null,
-      endereco: dto.endereco || null,
-      faixaAtual: dto.faixaAtual,
-      dataUltimoExame: dto.dataUltimoExame ?? null,
-      status: dto.status,
-      valorMensalidadeCents: dto.valorMensalidadeCents,
-      responsavelId,
-    });
+    const aluno = await this.dao.create(
+      {
+        matricula: dto.matricula,
+        nome: dto.nome,
+        dataNascimento: dto.dataNascimento,
+        sexo: dto.sexo ?? null,
+        telefone: dto.telefone || null,
+        email: dto.email || null,
+        endereco: dto.endereco || null,
+        dataUltimoExame: dto.dataUltimoExame ?? null,
+        status: dto.status,
+        valorMensalidadeCents: dto.valorMensalidadeCents,
+        responsavelId,
+      },
+      dto.modalidades
+    );
 
     // Sincronização financeira automática: gerar primeira mensalidade com o valor cadastrado
     try {
@@ -104,21 +106,24 @@ export class AlunoService {
       }
     }
 
-    return this.dao.update(id, {
-      ...(dto.nome !== undefined && { nome: dto.nome }),
-      ...(dto.dataNascimento !== undefined && { dataNascimento: dto.dataNascimento }),
-      ...(dto.sexo !== undefined && { sexo: dto.sexo }),
-      ...(dto.telefone !== undefined && { telefone: dto.telefone || null }),
-      ...(dto.email !== undefined && { email: dto.email || null }),
-      ...(dto.endereco !== undefined && { endereco: dto.endereco || null }),
-      ...(dto.faixaAtual !== undefined && { faixaAtual: dto.faixaAtual }),
-      ...(dto.dataUltimoExame !== undefined && { dataUltimoExame: dto.dataUltimoExame }),
-      ...(dto.status !== undefined && { status: dto.status }),
-      ...(dto.valorMensalidadeCents !== undefined && {
-        valorMensalidadeCents: dto.valorMensalidadeCents,
-      }),
-      responsavelId,
-    });
+    return this.dao.update(
+      id,
+      {
+        ...(dto.nome !== undefined && { nome: dto.nome }),
+        ...(dto.dataNascimento !== undefined && { dataNascimento: dto.dataNascimento }),
+        ...(dto.sexo !== undefined && { sexo: dto.sexo }),
+        ...(dto.telefone !== undefined && { telefone: dto.telefone || null }),
+        ...(dto.email !== undefined && { email: dto.email || null }),
+        ...(dto.endereco !== undefined && { endereco: dto.endereco || null }),
+        ...(dto.dataUltimoExame !== undefined && { dataUltimoExame: dto.dataUltimoExame }),
+        ...(dto.status !== undefined && { status: dto.status }),
+        ...(dto.valorMensalidadeCents !== undefined && {
+          valorMensalidadeCents: dto.valorMensalidadeCents,
+        }),
+        responsavelId,
+      },
+      dto.modalidades
+    );
   }
 
   async listAlunos(query: AlunoQueryDTO) {

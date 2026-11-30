@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { AlunoQueryDTO } from './aluno.dto';
+import { AlunoQueryDTO, AlunoModalidadeItemDTO } from './aluno.dto';
 
 /**
  * DAO de Alunos — todas as interações com o Prisma deste módulo (RULES.md §1.1).
@@ -8,6 +8,7 @@ import { AlunoQueryDTO } from './aluno.dto';
 export class AlunoDAO {
   readonly alunoInclude = {
     responsavel: true,
+    modalidades: true,
   } satisfies Prisma.AlunoInclude;
 
   async findByMatricula(matricula: string) {
@@ -24,7 +25,20 @@ export class AlunoDAO {
   async findAll(query: AlunoQueryDTO = {}) {
     const where: Prisma.AlunoWhereInput = {};
     if (query.status) where.status = query.status;
-    if (query.faixa) where.faixaAtual = query.faixa;
+    if (query.modalidade) {
+      where.modalidades = {
+        some: {
+          modalidade: query.modalidade,
+        },
+      };
+    }
+    if (query.faixa) {
+      where.modalidades = {
+        some: {
+          graduacaoTaekwondo: query.faixa,
+        },
+      };
+    }
     if (query.busca) {
       where.OR = [
         { matricula: { contains: query.busca, mode: 'insensitive' } },
@@ -47,12 +61,66 @@ export class AlunoDAO {
     });
   }
 
-  async create(data: Prisma.AlunoUncheckedCreateInput) {
-    return prisma.aluno.create({ data, include: this.alunoInclude });
+  async create(
+    data: Prisma.AlunoUncheckedCreateInput,
+    modalidades?: AlunoModalidadeItemDTO[]
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const aluno = await tx.aluno.create({
+        data,
+      });
+
+      if (modalidades && modalidades.length > 0) {
+        await tx.alunoModalidade.createMany({
+          data: modalidades.map((m) => ({
+            alunoId: aluno.id,
+            modalidade: m.modalidade,
+            graduacaoTaekwondo: m.graduacaoTaekwondo ?? null,
+            graduacaoJiuJitsu: m.graduacaoJiuJitsu ?? null,
+          })),
+        });
+      }
+
+      return tx.aluno.findUniqueOrThrow({
+        where: { id: aluno.id },
+        include: this.alunoInclude,
+      });
+    });
   }
 
-  async update(id: string, data: Prisma.AlunoUncheckedUpdateInput) {
-    return prisma.aluno.update({ where: { id }, data, include: this.alunoInclude });
+  async update(
+    id: string,
+    data: Prisma.AlunoUncheckedUpdateInput,
+    modalidades?: AlunoModalidadeItemDTO[]
+  ) {
+    return prisma.$transaction(async (tx) => {
+      await tx.aluno.update({
+        where: { id },
+        data,
+      });
+
+      if (modalidades !== undefined) {
+        await tx.alunoModalidade.deleteMany({
+          where: { alunoId: id },
+        });
+
+        if (modalidades.length > 0) {
+          await tx.alunoModalidade.createMany({
+            data: modalidades.map((m) => ({
+              alunoId: id,
+              modalidade: m.modalidade,
+              graduacaoTaekwondo: m.graduacaoTaekwondo ?? null,
+              graduacaoJiuJitsu: m.graduacaoJiuJitsu ?? null,
+            })),
+          });
+        }
+      }
+
+      return tx.aluno.findUniqueOrThrow({
+        where: { id },
+        include: this.alunoInclude,
+      });
+    });
   }
 
   async delete(id: string) {

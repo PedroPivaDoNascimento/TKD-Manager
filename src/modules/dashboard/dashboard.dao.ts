@@ -17,19 +17,25 @@ export class DashboardDAO {
   }
 
   async getAlunosPorFaixa(): Promise<AlunosPorFaixa[]> {
-    const agrupado = await prisma.aluno.groupBy({
-      by: ['faixaAtual'],
+    const agrupado = await prisma.alunoModalidade.groupBy({
+      by: ['graduacaoTaekwondo'],
+      where: {
+        modalidade: 'TAEKWONDO',
+        graduacaoTaekwondo: { not: null },
+      },
       _count: {
         id: true,
       },
       orderBy: {
-        faixaAtual: 'asc',
+        graduacaoTaekwondo: 'asc',
       },
     });
 
-    return agrupado.map((item) => ({
-      faixa: item.faixaAtual,
-      total: item._count.id,
-    }));
+    return agrupado
+      .filter((item) => item.graduacaoTaekwondo !== null)
+      .map((item) => ({
+        faixa: item.graduacaoTaekwondo as string,
+        total: item._count.id,
+      }));
   }
 }

@@ -1,45 +1,36 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Image from 'next/image';
 import {
   Users,
-  Plus,
   Search,
-  Filter,
+  Plus,
   RefreshCw,
   Edit2,
   Trash2,
   Eye,
-  Calendar,
+  X,
   Phone,
   Mail,
   MapPin,
-  Shield,
-  X,
+  Calendar,
+  AlertCircle,
   Loader2,
   CheckCircle,
 } from 'lucide-react';
 import { formatCentsToBRL, parseBRLToCents } from '@/lib/money';
-
-const FAIXA_BADGES: Record<string, { label: string; bg: string; text: string; border: string }> = {
-  BRANCA: { label: 'Branca', bg: 'bg-gray-100', text: 'text-gray-800', border: 'border-gray-300' },
-  CINZA: { label: 'Cinza', bg: 'bg-slate-200', text: 'text-slate-800', border: 'border-slate-400' },
-  AMARELA: { label: 'Amarela', bg: 'bg-yellow-100', text: 'text-yellow-800', border: 'border-yellow-400' },
-  LARANJA: { label: 'Laranja', bg: 'bg-orange-100', text: 'text-orange-800', border: 'border-orange-400' },
-  VERDE: { label: 'Verde', bg: 'bg-green-100', text: 'text-green-800', border: 'border-green-400' },
-  ROXA: { label: 'Roxa', bg: 'bg-purple-100', text: 'text-purple-800', border: 'border-purple-400' },
-  AZUL: { label: 'Azul', bg: 'bg-blue-100', text: 'text-blue-800', border: 'border-blue-400' },
-  MARROM: { label: 'Marrom', bg: 'bg-amber-100', text: 'text-amber-900', border: 'border-amber-700' },
-  VERMELHA: { label: 'Vermelha', bg: 'bg-red-100', text: 'text-red-800', border: 'border-red-400' },
-  VERMELHA_PONTA_PRETA: { label: 'Vermelha Ponta Preta', bg: 'bg-red-200', text: 'text-zinc-950 font-black', border: 'border-zinc-900' },
-  PRETA: { label: 'Preta', bg: 'bg-zinc-900', text: 'text-white', border: 'border-black' },
-};
+import {
+  MODALIDADES_CONFIG,
+  GRADUACOES_TAEKWONDO_CONFIG,
+  GRADUACOES_JIU_JITSU_CONFIG,
+} from '@/lib/modalidades';
+import { ModalidadeTipo, FaixaGraduacao, GraduacaoJiuJitsu } from '@prisma/client';
 
 export default function AlunosPage() {
   const [alunos, setAlunos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState('');
+  const [filtroModalidade, setFiltroModalidade] = useState('');
   const [filtroFaixa, setFiltroFaixa] = useState('');
   const [filtroStatus, setFiltroStatus] = useState('');
 
@@ -62,10 +53,14 @@ export default function AlunosPage() {
   const [telefone, setTelefone] = useState('');
   const [email, setEmail] = useState('');
   const [endereco, setEndereco] = useState('');
-  const [faixaAtual, setFaixaAtual] = useState('BRANCA');
   const [dataUltimoExame, setDataUltimoExame] = useState('');
   const [status, setStatus] = useState<'ATIVO' | 'INATIVO'>('ATIVO');
   const [valorMensalidade, setValorMensalidade] = useState('150,00');
+
+  // Modalidades & Graduações no Form
+  const [selectedModalidades, setSelectedModalidades] = useState<ModalidadeTipo[]>(['TAEKWONDO']);
+  const [graduacaoTaekwondo, setGraduacaoTaekwondo] = useState<FaixaGraduacao>('BRANCA');
+  const [graduacaoJiuJitsu, setGraduacaoJiuJitsu] = useState<GraduacaoJiuJitsu>('BRANCA');
 
   // Responsável (se menor de idade)
   const [temResponsavel, setTemResponsavel] = useState(false);
@@ -79,6 +74,7 @@ export default function AlunosPage() {
     try {
       const params = new URLSearchParams();
       if (busca) params.set('busca', busca);
+      if (filtroModalidade) params.set('modalidade', filtroModalidade);
       if (filtroFaixa) params.set('faixa', filtroFaixa);
       if (filtroStatus) params.set('status', filtroStatus);
 
@@ -95,7 +91,7 @@ export default function AlunosPage() {
 
   useEffect(() => {
     loadData();
-  }, [busca, filtroFaixa, filtroStatus]);
+  }, [busca, filtroModalidade, filtroFaixa, filtroStatus]);
 
   // Checar se a data informada caracteriza menor de idade (< 18)
   const checkIsMinor = (dateStr: string) => {
@@ -114,6 +110,17 @@ export default function AlunosPage() {
     }
   };
 
+  const toggleModalidade = (mod: ModalidadeTipo) => {
+    if (selectedModalidades.includes(mod)) {
+      if (selectedModalidades.length === 1) {
+        return; // não permitir desmarcar a única
+      }
+      setSelectedModalidades(selectedModalidades.filter((m) => m !== mod));
+    } else {
+      setSelectedModalidades([...selectedModalidades, mod]);
+    }
+  };
+
   const openNewModal = async () => {
     setEditingAluno(null);
     setFormError(null);
@@ -123,10 +130,12 @@ export default function AlunosPage() {
     setTelefone('');
     setEmail('');
     setEndereco('');
-    setFaixaAtual('BRANCA');
     setDataUltimoExame('');
     setStatus('ATIVO');
     setValorMensalidade('150,00');
+    setSelectedModalidades(['TAEKWONDO']);
+    setGraduacaoTaekwondo('BRANCA');
+    setGraduacaoJiuJitsu('BRANCA');
     setTemResponsavel(false);
     setRespNome('');
     setRespCpf('');
@@ -155,10 +164,33 @@ export default function AlunosPage() {
     setTelefone(aluno.telefone || '');
     setEmail(aluno.email || '');
     setEndereco(aluno.endereco || '');
-    setFaixaAtual(aluno.faixaAtual || 'BRANCA');
     setDataUltimoExame(aluno.dataUltimoExame ? aluno.dataUltimoExame.slice(0, 10) : '');
     setStatus(aluno.status);
     setValorMensalidade((aluno.valorMensalidadeCents / 100).toFixed(2).replace('.', ','));
+
+    // Configurar modalidades e graduações existentes
+    if (aluno.modalidades && aluno.modalidades.length > 0) {
+      const mods = aluno.modalidades.map((m: any) => m.modalidade as ModalidadeTipo);
+      setSelectedModalidades(mods);
+
+      const tkdItem = aluno.modalidades.find((m: any) => m.modalidade === 'TAEKWONDO');
+      if (tkdItem && tkdItem.graduacaoTaekwondo) {
+        setGraduacaoTaekwondo(tkdItem.graduacaoTaekwondo);
+      } else {
+        setGraduacaoTaekwondo('BRANCA');
+      }
+
+      const bjjItem = aluno.modalidades.find((m: any) => m.modalidade === 'JIU_JITSU');
+      if (bjjItem && bjjItem.graduacaoJiuJitsu) {
+        setGraduacaoJiuJitsu(bjjItem.graduacaoJiuJitsu);
+      } else {
+        setGraduacaoJiuJitsu('BRANCA');
+      }
+    } else {
+      setSelectedModalidades(['TAEKWONDO']);
+      setGraduacaoTaekwondo('BRANCA');
+      setGraduacaoJiuJitsu('BRANCA');
+    }
 
     if (aluno.responsavel) {
       setTemResponsavel(true);
@@ -185,10 +217,22 @@ export default function AlunosPage() {
     setSubmitting(true);
 
     try {
+      if (selectedModalidades.length === 0) {
+        throw new Error('Selecione pelo menos uma modalidade para o aluno.');
+      }
+
       const isMenor = checkIsMinor(dataNascimento);
       if (isMenor && (!respNome || !respTelefone)) {
         throw new Error('Alunos menores de 18 anos exigem nome e telefone do responsável.');
       }
+
+      const modalidadesPayload = selectedModalidades.map((mod) => {
+        return {
+          modalidade: mod,
+          graduacaoTaekwondo: mod === 'TAEKWONDO' ? graduacaoTaekwondo : null,
+          graduacaoJiuJitsu: mod === 'JIU_JITSU' ? graduacaoJiuJitsu : null,
+        };
+      });
 
       const payload: any = {
         matricula,
@@ -198,10 +242,10 @@ export default function AlunosPage() {
         telefone: telefone || undefined,
         email: email || undefined,
         endereco: endereco || undefined,
-        faixaAtual,
         dataUltimoExame: dataUltimoExame || undefined,
         status,
         valorMensalidadeCents: parseBRLToCents(valorMensalidade),
+        modalidades: modalidadesPayload,
       };
 
       if (temResponsavel && respNome) {
@@ -237,7 +281,11 @@ export default function AlunosPage() {
   };
 
   const handleDeleteAluno = async (id: string, alunoNome: string) => {
-    if (!confirm(`Tem certeza que deseja excluir o aluno "${alunoNome}"? Todas as suas mensalidades também serão excluídas.`)) {
+    if (
+      !confirm(
+        `Tem certeza que deseja excluir o aluno "${alunoNome}"? Todas as suas mensalidades também serão excluídas.`
+      )
+    ) {
       return;
     }
     setDeletingId(id);
@@ -250,7 +298,7 @@ export default function AlunosPage() {
         setModalViewOpen(false);
       }
     } catch (err: any) {
-      alert(err.message || 'Falha ao excluir aluno.');
+      alert(err.message || 'Erro ao excluir aluno.');
     } finally {
       setDeletingId(null);
     }
@@ -263,29 +311,31 @@ export default function AlunosPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-miguetti-silver/30">
+      {/* Cabeçalho */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-miguetti-silver/20 pb-4">
         <div>
-          <h1 className="text-2xl font-bold font-display text-miguetti-dark">
-            Gestão de Alunos
+          <h1 className="text-2xl font-black font-display text-miguetti-dark uppercase tracking-tight flex items-center gap-2">
+            <Users className="w-7 h-7 text-miguetti-red" />
+            Quadro de Alunos & Matrículas
           </h1>
-          <p className="text-sm text-gray-600">
-            Ficha cadastral, graduação e mensalidades
+          <p className="text-xs text-gray-500 mt-1">
+            Gestão cadastral, múltiplas modalidades esportivas e graduações oficiais de Taekwondo e Jiu-Jitsu.
           </p>
         </div>
+
         <button
           onClick={openNewModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-miguetti-red text-white text-xs font-semibold hover:bg-miguetti-red-hover active:scale-[0.98] shadow-md shadow-miguetti-red/20 transition-all self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-miguetti-red text-white text-xs font-bold hover:bg-miguetti-red-hover active:scale-[0.98] transition-all shadow-md shadow-miguetti-red/20 self-start md:self-auto"
         >
           <Plus className="w-4 h-4" />
-          Cadastrar Novo Aluno
+          Nova Matrícula
         </button>
       </div>
 
-      {/* Barra de Filtros */}
-      <div className="bg-white p-4 rounded-xl border border-miguetti-silver/30 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
-        <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+      {/* Barra de Filtros e Busca */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-miguetti-silver/30 shadow-sm">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-400" />
           <input
             type="text"
             placeholder="Buscar por matrícula ou nome..."
@@ -296,15 +346,30 @@ export default function AlunosPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          {/* Filtro por Modalidade */}
+          <select
+            value={filtroModalidade}
+            onChange={(e) => setFiltroModalidade(e.target.value)}
+            className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-miguetti-red bg-white"
+          >
+            <option value="">Todas as Modalidades</option>
+            {Object.entries(MODALIDADES_CONFIG).map(([chave, val]) => (
+              <option key={chave} value={chave}>
+                {val.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Filtro por Faixa de Taekwondo */}
           <select
             value={filtroFaixa}
             onChange={(e) => setFiltroFaixa(e.target.value)}
             className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-miguetti-red bg-white"
           >
-            <option value="">Todas as Faixas</option>
-            {Object.entries(FAIXA_BADGES).map(([chave, val]) => (
+            <option value="">Todas as Faixas TKD</option>
+            {Object.entries(GRADUACOES_TAEKWONDO_CONFIG).map(([chave, val]) => (
               <option key={chave} value={chave}>
-                Faixa {val.label}
+                TKD: Faixa {val.label}
               </option>
             ))}
           </select>
@@ -337,7 +402,7 @@ export default function AlunosPage() {
               <tr className="bg-gray-50/70 border-b border-gray-200 text-gray-500 uppercase tracking-wider font-semibold">
                 <th className="py-3 px-4">Matrícula</th>
                 <th className="py-3 px-4">Aluno</th>
-                <th className="py-3 px-4">Faixa Atual</th>
+                <th className="py-3 px-4">Modalidades & Graduação</th>
                 <th className="py-3 px-4">Mensalidade</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Ações</th>
@@ -359,8 +424,6 @@ export default function AlunosPage() {
                 </tr>
               ) : (
                 alunos.map((aluno) => {
-                  const badge = FAIXA_BADGES[aluno.faixaAtual] || FAIXA_BADGES.BRANCA;
-
                   return (
                     <tr key={aluno.id} className="hover:bg-gray-50/70 transition-colors">
                       <td className="py-3 px-4 font-mono font-bold text-gray-900">
@@ -383,11 +446,52 @@ export default function AlunosPage() {
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <span
-                          className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border ${badge.bg} ${badge.text} ${badge.border}`}
-                        >
-                          Faixa {badge.label || aluno.faixaAtual}
-                        </span>
+                        <div className="flex flex-wrap gap-1.5 items-center">
+                          {aluno.modalidades && aluno.modalidades.length > 0 ? (
+                            aluno.modalidades.map((m: any) => {
+                              const modConfig = MODALIDADES_CONFIG[m.modalidade as ModalidadeTipo];
+                              const tkdBadge = m.graduacaoTaekwondo
+                                ? GRADUACOES_TAEKWONDO_CONFIG[m.graduacaoTaekwondo as FaixaGraduacao]
+                                : null;
+                              const bjjBadge = m.graduacaoJiuJitsu
+                                ? GRADUACOES_JIU_JITSU_CONFIG[m.graduacaoJiuJitsu as GraduacaoJiuJitsu]
+                                : null;
+
+                              return (
+                                <div
+                                  key={m.id || m.modalidade}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium bg-gray-50/80 border-gray-200"
+                                >
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded font-semibold ${
+                                      modConfig?.badgeBg || 'bg-gray-100'
+                                    } ${modConfig?.badgeText || 'text-gray-800'}`}
+                                  >
+                                    {modConfig?.label || m.modalidade}
+                                  </span>
+
+                                  {tkdBadge && (
+                                    <span
+                                      className={`px-1.5 py-0.2 rounded border text-[9px] font-bold ${tkdBadge.badgeBg} ${tkdBadge.badgeText} ${tkdBadge.badgeBorder}`}
+                                    >
+                                      {tkdBadge.label}
+                                    </span>
+                                  )}
+
+                                  {bjjBadge && (
+                                    <span
+                                      className={`px-1.5 py-0.2 rounded border text-[9px] font-bold ${bjjBadge.badgeBg} ${bjjBadge.badgeText} ${bjjBadge.badgeBorder}`}
+                                    >
+                                      {bjjBadge.label}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })
+                          ) : (
+                            <span className="text-gray-400 italic">Sem modalidades</span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4 font-semibold text-gray-900">
                         {formatCentsToBRL(aluno.valorMensalidadeCents)}
@@ -541,25 +645,80 @@ export default function AlunosPage() {
                 </div>
               </div>
 
-              {/* Faixa e Mensalidade */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">
-                    Faixa de Taekwondo *
-                  </label>
-                  <select
-                    value={faixaAtual}
-                    onChange={(e) => setFaixaAtual(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:ring-2 focus:ring-miguetti-red focus:outline-none font-semibold"
-                  >
-                    {Object.entries(FAIXA_BADGES).map(([chave, val]) => (
-                      <option key={chave} value={chave}>
-                        Faixa {val.label}
-                      </option>
-                    ))}
-                  </select>
+              {/* Seletor Múltiplo de Modalidades */}
+              <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
+                <label className="block font-bold text-gray-800">
+                  Modalidades Praticadas * (Selecione pelo menos 1)
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(Object.keys(MODALIDADES_CONFIG) as ModalidadeTipo[]).map((mod) => {
+                    const isSelected = selectedModalidades.includes(mod);
+                    const config = MODALIDADES_CONFIG[mod];
+                    return (
+                      <button
+                        type="button"
+                        key={mod}
+                        onClick={() => toggleModalidade(mod)}
+                        className={`px-3 py-2 rounded-lg text-xs font-semibold border text-left transition-all flex items-center justify-between ${
+                          isSelected
+                            ? 'bg-miguetti-red text-white border-miguetti-red shadow-sm'
+                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'
+                        }`}
+                      >
+                        <span>{config.label}</span>
+                        {isSelected && <CheckCircle className="w-3.5 h-3.5 text-white" />}
+                      </button>
+                    );
+                  })}
                 </div>
 
+                {/* Seletores Condicionais de Graduação */}
+                {(selectedModalidades.includes('TAEKWONDO') ||
+                  selectedModalidades.includes('JIU_JITSU')) && (
+                  <div className="pt-2 border-t border-gray-200 grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                    {selectedModalidades.includes('TAEKWONDO') && (
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">
+                          Faixa de Taekwondo *
+                        </label>
+                        <select
+                          value={graduacaoTaekwondo}
+                          onChange={(e) => setGraduacaoTaekwondo(e.target.value as FaixaGraduacao)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:ring-2 focus:ring-miguetti-red focus:outline-none font-semibold"
+                        >
+                          {Object.entries(GRADUACOES_TAEKWONDO_CONFIG).map(([chave, val]) => (
+                            <option key={chave} value={chave}>
+                              Faixa {val.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {selectedModalidades.includes('JIU_JITSU') && (
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">
+                          Faixa de Jiu-Jitsu * (20 faixas)
+                        </label>
+                        <select
+                          value={graduacaoJiuJitsu}
+                          onChange={(e) => setGraduacaoJiuJitsu(e.target.value as GraduacaoJiuJitsu)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:ring-2 focus:ring-miguetti-red focus:outline-none font-semibold"
+                        >
+                          {Object.entries(GRADUACOES_JIU_JITSU_CONFIG).map(([chave, val]) => (
+                            <option key={chave} value={chave}>
+                              Faixa {val.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Mensalidade e Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1">
                     Valor Mensalidade (R$) *
@@ -658,7 +817,7 @@ export default function AlunosPage() {
                   className="px-5 py-2 rounded-lg bg-miguetti-red text-white font-semibold hover:bg-miguetti-red-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md shadow-miguetti-red/20 flex items-center gap-2"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {editingAluno ? 'Salvar Alterações' : 'Concluir Cadastro'}
+                  {editingAluno ? 'Atualizar Aluno' : 'Salvar Matrícula'}
                 </button>
               </div>
             </form>
@@ -668,21 +827,16 @@ export default function AlunosPage() {
 
       {/* Modal de Visualização Detalhada */}
       {modalViewOpen && viewingAluno && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-gray-200 my-8">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-miguetti-red/10 text-miguetti-red flex items-center justify-center font-bold">
-                  <Image src="/images/logo-miguetti.png" alt="Logo" width={20} height={20} className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold font-display text-miguetti-dark">
-                    {viewingAluno.nome}
-                  </h3>
-                  <p className="text-xs font-mono text-gray-500">
-                    Matrícula: {viewingAluno.matricula}
-                  </p>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-gray-200">
+            <div className="flex items-start justify-between pb-4 border-b border-gray-100">
+              <div>
+                <span className="font-mono text-xs font-bold text-miguetti-red bg-red-50 px-2 py-0.5 rounded">
+                  {viewingAluno.matricula}
+                </span>
+                <h3 className="text-xl font-bold font-display text-miguetti-dark mt-1">
+                  {viewingAluno.nome}
+                </h3>
               </div>
               <button
                 onClick={() => setModalViewOpen(false)}
@@ -693,19 +847,59 @@ export default function AlunosPage() {
             </div>
 
             <div className="mt-5 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                <div>
-                  <span className="text-gray-500 block mb-0.5">Faixa Atual</span>
-                  <span
-                    className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                      FAIXA_BADGES[viewingAluno.faixaAtual]?.bg || 'bg-gray-100'
-                    } ${FAIXA_BADGES[viewingAluno.faixaAtual]?.text || 'text-gray-800'} ${
-                      FAIXA_BADGES[viewingAluno.faixaAtual]?.border || 'border-gray-300'
-                    }`}
-                  >
-                    Faixa {FAIXA_BADGES[viewingAluno.faixaAtual]?.label || viewingAluno.faixaAtual}
-                  </span>
+              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 space-y-2">
+                <span className="text-gray-500 block text-[10px] uppercase font-bold tracking-wider">
+                  Modalidades & Graduações
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {viewingAluno.modalidades && viewingAluno.modalidades.length > 0 ? (
+                    viewingAluno.modalidades.map((m: any) => {
+                      const modConfig = MODALIDADES_CONFIG[m.modalidade as ModalidadeTipo];
+                      const tkdBadge = m.graduacaoTaekwondo
+                        ? GRADUACOES_TAEKWONDO_CONFIG[m.graduacaoTaekwondo as FaixaGraduacao]
+                        : null;
+                      const bjjBadge = m.graduacaoJiuJitsu
+                        ? GRADUACOES_JIU_JITSU_CONFIG[m.graduacaoJiuJitsu as GraduacaoJiuJitsu]
+                        : null;
+
+                      return (
+                        <div
+                          key={m.id || m.modalidade}
+                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-white border-gray-200 shadow-sm"
+                        >
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-bold ${
+                              modConfig?.badgeBg || 'bg-gray-100'
+                            } ${modConfig?.badgeText || 'text-gray-800'}`}
+                          >
+                            {modConfig?.label || m.modalidade}
+                          </span>
+
+                          {tkdBadge && (
+                            <span
+                              className={`px-2 py-0.5 rounded border text-[10px] font-bold ${tkdBadge.badgeBg} ${tkdBadge.badgeText} ${tkdBadge.badgeBorder}`}
+                            >
+                              Faixa {tkdBadge.label}
+                            </span>
+                          )}
+
+                          {bjjBadge && (
+                            <span
+                              className={`px-2 py-0.5 rounded border text-[10px] font-bold ${bjjBadge.badgeBg} ${bjjBadge.badgeText} ${bjjBadge.badgeBorder}`}
+                            >
+                              Faixa {bjjBadge.label}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <span className="text-gray-400 italic">Nenhuma modalidade cadastrada</span>
+                  )}
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
                 <div>
                   <span className="text-gray-500 block mb-0.5">Status</span>
                   <span
@@ -730,6 +924,16 @@ export default function AlunosPage() {
                     {viewingAluno.dataNascimento
                       ? new Date(viewingAluno.dataNascimento).toLocaleDateString('pt-BR')
                       : 'Não informada'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-500 block mb-0.5">Sexo</span>
+                  <span className="font-semibold text-gray-800">
+                    {viewingAluno.sexo === 'M'
+                      ? 'Masculino'
+                      : viewingAluno.sexo === 'F'
+                      ? 'Feminino'
+                      : 'Não informado'}
                   </span>
                 </div>
               </div>
