@@ -107,6 +107,12 @@ export default function AlunosPage() {
     setDataNascimento(val);
     if (checkIsMinor(val)) {
       setTemResponsavel(true);
+    } else {
+      setTemResponsavel(false);
+      setRespNome('');
+      setRespCpf('');
+      setRespTelefone('');
+      setRespParentesco('Responsável Legal');
     }
   };
 
@@ -248,13 +254,16 @@ export default function AlunosPage() {
         modalidades: modalidadesPayload,
       };
 
-      if (temResponsavel && respNome) {
+      if (isMenor && temResponsavel && respNome) {
         payload.responsavel = {
           nome: respNome,
           cpf: respCpf || undefined,
           telefone: respTelefone,
           parentesco: respParentesco,
         };
+      } else if (!isMenor) {
+        payload.responsavel = null;
+        payload.idResponsavel = null;
       }
 
       const url = editingAluno ? `/api/alunos/${editingAluno.id}` : '/api/alunos';
