@@ -42,6 +42,8 @@ export class AlunoService {
           422,
         );
       }
+    } else {
+      responsavelId = null;
     }
 
     const aluno = await this.dao.create(
@@ -104,6 +106,8 @@ export class AlunoService {
       if (!responsavelId) {
         throw new DomainError('Aluno menor de idade exige responsável vinculado.', 422);
       }
+    } else {
+      responsavelId = null;
     }
 
     return this.dao.update(
